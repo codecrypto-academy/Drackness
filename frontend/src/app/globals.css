@@ -1,0 +1,597 @@
+@import "tailwindcss";
+
+/* ========================================
+   VARIABLES DE TEMA - DARK MODE (por defecto)
+   ======================================== */
+:root.dark {
+  --background: #0a0a0a;
+  --foreground: #ededed;
+  --primary: #6d28d9;
+  --secondary: #4c1d95;
+  --accent: #8b5cf6;
+  --border: rgba(255, 255, 255, 0.1);
+  --card-bg: rgba(24, 24, 27, 0.5);
+  --input-bg: rgba(24, 24, 27, 0.5);
+  --text-muted: #a1a1aa;
+}
+
+/* ========================================
+   VARIABLES DE TEMA - CYBER MODE (alternativo)
+   ======================================== */
+:root.light {
+  --background: #0f172a;
+  --foreground: #e2e8f0;
+  --primary: #06b6d4;
+  --secondary: #0891b2;
+  --accent: #22d3ee;
+  --border: rgba(34, 211, 238, 0.2);
+  --card-bg: rgba(15, 23, 42, 0.7);
+  --input-bg: rgba(30, 41, 59, 0.8);
+  --text-muted: #94a3b8;
+}
+
+/* Configuración por defecto (dark) */
+:root {
+  --background: #0a0a0a;
+  --foreground: #ededed;
+  --primary: #6d28d9;
+  --secondary: #4c1d95;
+  --accent: #8b5cf6;
+  --border: rgba(255, 255, 255, 0.1);
+  --card-bg: rgba(24, 24, 27, 0.5);
+  --input-bg: rgba(24, 24, 27, 0.5);
+  --text-muted: #a1a1aa;
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+  font-family: 'Inter', sans-serif;
+  overflow-x: hidden;
+  transition: background-color 0.5s cubic-bezier(0.4, 0, 0.2, 1), 
+              color 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@utility glass-panel {
+  background-color: rgba(24, 24, 27, 0.5); /* bg-zinc-900/50 */
+  @apply backdrop-blur-lg border border-white/10 rounded-2xl shadow-xl;
+}
+
+@utility btn-primary {
+  @apply px-6 py-3 bg-gradient-to-r from-violet-600 to-indigo-600 rounded-lg font-medium 
+  hover:from-violet-500 hover:to-indigo-500 transition-all duration-300 shadow-lg shadow-violet-500/20
+  disabled:opacity-50 disabled:cursor-not-allowed;
+}
+
+@utility input-field {
+  background-color: rgba(24, 24, 27, 0.5); /* bg-zinc-900/50 */
+  @apply w-full px-4 py-3 border border-zinc-800 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-500/50 transition-all;
+}
+
+.animate-gradient {
+  background-size: 200% 200%;
+  animation: gradient 8s ease infinite;
+}
+
+@keyframes gradient {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* Neon mesh background layers */
+.bg-mesh {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  transition: opacity 0.3s ease;
+  overflow: hidden;
+}
+
+/* Background para dark mode */
+:root.dark .bg-mesh {
+  opacity: 1;
+}
+
+/* Background para cyber mode - con efecto neón cyan */
+:root.light .bg-mesh {
+  opacity: 0.6;
+}
+
+/* Animación de blockchain en movimiento */
+@keyframes blockchainFlow {
+  0% {
+    transform: translateX(0) translateY(0);
+  }
+  100% {
+    transform: translateX(-50%) translateY(10%);
+  }
+}
+
+@keyframes blockPulse {
+  0%, 100% {
+    opacity: 0.3;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.6;
+    transform: scale(1.05);
+  }
+}
+
+.blockchain-grid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(20, 80px);
+  grid-template-rows: repeat(20, 80px);
+  gap: 20px;
+  animation: blockchainFlow 60s linear infinite;
+  opacity: 0.15;
+}
+
+.blockchain-block {
+  width: 80px;
+  height: 80px;
+  border: 2px solid;
+  border-radius: 8px;
+  position: relative;
+  animation: blockPulse 4s ease-in-out infinite;
+}
+
+:root.dark .blockchain-block {
+  border-color: rgba(139, 92, 246, 0.3);
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(99, 102, 241, 0.05));
+}
+
+:root.light .blockchain-block {
+  border-color: rgba(6, 182, 212, 0.4);
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.1), rgba(8, 145, 178, 0.05));
+}
+
+.blockchain-block::before {
+  content: '';
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: currentColor;
+  border-radius: 50%;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  opacity: 0.5;
+}
+
+:root.dark .blockchain-block::before {
+  color: #8b5cf6;
+}
+
+:root.light .blockchain-block::before {
+  color: #06b6d4;
+}
+
+.blockchain-block:nth-child(2n) {
+  animation-delay: 0.5s;
+}
+
+.blockchain-block:nth-child(3n) {
+  animation-delay: 1s;
+}
+
+.blockchain-block:nth-child(5n) {
+  animation-delay: 1.5s;
+}
+
+
+:root.light .bg-mesh .blob {
+  background: linear-gradient(180deg, rgba(6, 182, 212, 0.3), rgba(8, 145, 178, 0.2));
+  box-shadow: 0 0 100px rgba(34, 211, 238, 0.3);
+}
+
+.bg-mesh > .blob {
+  position: absolute;
+  filter: blur(80px);
+  opacity: 0.15;
+  border-radius: 50%;
+}
+
+.blob-1 { width: 40vw; height: 40vw; left: -10vw; top: -10vh; background: radial-gradient(circle at center, #7c3aed, transparent 60%); animation: float 12s ease-in-out infinite; }
+.blob-2 { width: 50vw; height: 50vw; right: -20vw; top: 20vh; background: radial-gradient(circle at center, #22d3ee, transparent 60%); animation: float 16s ease-in-out infinite; }
+.blob-3 { width: 35vw; height: 35vw; left: 20vw; bottom: -10vh; background: radial-gradient(circle at center, #f43f5e, transparent 60%); animation: float 14s ease-in-out infinite; }
+
+/* Card polish */
+.card {
+  background-color: rgba(24, 24, 27, 0.5);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 1rem;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+}
+
+.card:hover { border-color: rgba(139,92,246,0.5); }
+
+/* Fancy headings */
+.heading-gradient {
+  background: linear-gradient(90deg, #a78bfa, #22d3ee, #f43f5e);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.subtle-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+}
+
+/* Floating Action Button (FAB) */
+.fab {
+  position: fixed;
+  right: max(env(safe-area-inset-right, 0px), 1.5rem);
+  bottom: max(env(safe-area-inset-bottom, 0px), 1.5rem);
+  width: 3.5rem; /* 56px */
+  height: 3.5rem;
+  border-radius: 9999px;
+  display: grid;
+  place-items: center;
+  color: white;
+  z-index: 9999;
+  background: radial-gradient(120% 120% at 30% 30%, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0) 40%),
+              linear-gradient(135deg, #7c3aed, #4f46e5, #06b6d4);
+  box-shadow: 0 10px 30px rgba(124, 58, 237, 0.45), inset 0 0 20px rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.12);
+  backdrop-filter: blur(6px);
+  transition: transform .2s ease, box-shadow .2s ease, opacity .2s ease;
+}
+
+.fab:hover {
+  transform: translateY(-2px) scale(1.06);
+  box-shadow: 0 14px 40px rgba(124, 58, 237, 0.6), inset 0 0 24px rgba(255,255,255,0.1);
+}
+
+.fab:active {
+  transform: translateY(0) scale(1.02);
+}
+
+.fab svg {
+  width: 22px;
+  height: 22px;
+  stroke: #fff;
+  stroke-width: 2;
+  fill: none;
+}
+
+.fab-tooltip {
+  position: fixed;
+  right: calc(max(env(safe-area-inset-right, 0px), 1.5rem) + 4.25rem + 8px);
+  bottom: calc(max(env(safe-area-inset-bottom, 0px), 1.5rem) + 0.25rem);
+  padding: 0.4rem 0.6rem;
+  font-size: 0.75rem;
+  color: #e5e7eb;
+  background: rgba(17, 24, 39, 0.8);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 0.5rem;
+  white-space: nowrap;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s ease;
+}
+
+.fab:hover + .fab-tooltip {
+  opacity: 1;
+}
+
+@keyframes slideInFromLeft {
+  0% {
+    opacity: 0;
+    transform: translateX(-30px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideInFromRight {
+  0% {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes fadeIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes slideDown {
+  0% {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes expandDown {
+  0% {
+    opacity: 0;
+    max-height: 0;
+    transform: translateY(-10px);
+  }
+  100% {
+    opacity: 1;
+    max-height: 1000px;
+    transform: translateY(0);
+  }
+}
+
+@keyframes bounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes stamp {
+  0% {
+    transform: scale(0) rotate(-45deg);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.2) rotate(5deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes fly-to-blockchain {
+  0% {
+    transform: translateX(0) translateY(0) scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: translateX(100px) translateY(-50px) scale(0.5);
+    opacity: 0.5;
+  }
+  100% {
+    transform: translateX(200px) translateY(-100px) scale(0);
+    opacity: 0;
+  }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+  20%, 40%, 60%, 80% { transform: translateX(5px); }
+}
+
+@keyframes glow {
+  0%, 100% {
+    box-shadow: 0 0 5px rgba(139, 92, 246, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 20px rgba(139, 92, 246, 0.8), 0 0 30px rgba(139, 92, 246, 0.6);
+  }
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+/* Animación de página de libro para tabs */
+@keyframes pageFlipOut {
+  0% {
+    transform: perspective(1000px) rotateY(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: perspective(1000px) rotateY(-90deg);
+    opacity: 0;
+  }
+}
+
+@keyframes pageFlipIn {
+  0% {
+    transform: perspective(1000px) rotateY(90deg);
+    opacity: 0;
+  }
+  100% {
+    transform: perspective(1000px) rotateY(0deg);
+    opacity: 1;
+  }
+}
+
+.page-transition-enter {
+  animation: pageFlipIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.page-transition-exit {
+  animation: pageFlipOut 0.4s ease-in;
+}
+
+.animate-slide-in-left {
+  animation: slideInFromLeft 0.5s ease-out;
+}
+
+.animate-slide-in-right {
+  animation: slideInFromRight 0.5s ease-out;
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.4s ease-out;
+}
+
+.animate-pulse-slow {
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.animate-slide-down {
+  animation: slideDown 0.4s ease-out;
+}
+
+.animate-bounce-slow {
+  animation: bounce 2s ease-in-out infinite;
+}
+
+.animate-spin-slow {
+  animation: spin 3s linear infinite;
+}
+
+.animate-stamp {
+  animation: stamp 0.6s cubic-bezier(0.36, 0, 0.66, -0.56);
+}
+
+.animate-fly-to-blockchain {
+  animation: fly-to-blockchain 1.5s ease-in-out forwards;
+}
+
+.animate-shake {
+  animation: shake 0.5s ease-in-out;
+}
+
+.animate-glow {
+  animation: glow 2s ease-in-out infinite;
+}
+
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+.animate-expand-down {
+  animation: expandDown 0.4s ease-out forwards;
+}
+
+/* Animaciones de transición para tabs */
+.tab-transition-enter {
+  animation: tabEnter 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.tab-transition-exit {
+  animation: tabExit 0.3s ease-in forwards;
+}
+
+@keyframes tabEnter {
+  from {
+    opacity: 0;
+    transform: translateY(30px) scale(0.9) rotateX(10deg);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotateX(0deg);
+  }
+}
+
+@keyframes tabExit {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.98);
+  }
+}
+
+/* Animación para el filtro de búsqueda */
+.filter-slide-in {
+  animation: filterSlideIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes filterSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-30px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Animación para elementos de lista */
+.list-item-appear {
+  animation: listItemAppear 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+
+@keyframes listItemAppear {
+  from {
+    opacity: 0;
+    transform: translateX(-40px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+/* Animación de scale suave */
+.hover-scale {
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.hover-scale:hover {
+  transform: scale(1.05);
+}
+
+/* Animación para modales/overlays */
+.modal-backdrop {
+  animation: fadeIn 0.3s ease-out;
+}
+
+.modal-content {
+  animation: modalSlideIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes modalSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-50px) scale(0.8) rotateX(20deg);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotateX(0deg);
+  }
+}
