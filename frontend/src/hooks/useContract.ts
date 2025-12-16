@@ -12,9 +12,16 @@ export function useContract() {
     return new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
   };
 
-  const storeDocumentHash = async (hash: string, timestamp: number, signature: string, signerAddr: string) => {
+  const storeDocumentHash = async (
+    hash: string, 
+    timestamp: number, 
+    signature: string, 
+    signerAddr: string,
+    ipfsCID: string = '',
+    fileName: string = ''
+  ) => {
     const c = await getWriteContract();
-    const tx = await c.storeDocumentHash(hash, timestamp, signature, signerAddr);
+    const tx = await c.storeDocumentHash(hash, timestamp, signature, signerAddr, ipfsCID, fileName);
     await tx.wait(); // Esperar confirmación
     return tx; // Retornar transacción con el hash
   };

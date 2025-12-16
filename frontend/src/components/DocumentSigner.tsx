@@ -2,22 +2,33 @@
 
 import React from 'react';
 import { ethers } from 'ethers';
+import toast from 'react-hot-toast';
 import { useWallet } from '@/contexts/MetaMaskContext';
 import { useContract } from '@/hooks/useContract';
 import { CONTRACT_ADDRESS } from '@/constants/contracts';
 
-export default function DocumentSigner({ hash, filename }: { hash: string; filename?: string }) {
+export default function DocumentSigner({ 
+  hash, 
+  filename,
+  ipfsCID 
+}: { 
+  hash: string; 
+  filename?: string;
+  ipfsCID?: string;
+}) {
   const { account, signMessage } = useWallet();
   const { storeDocumentHash } = useContract();
   const [signature, setSignature] = React.useState<string>('');
-  const [status, setStatus] = React.useState<string>('');
   const [loading, setLoading] = React.useState(false);
   const [showBlockchainAnimation, setShowBlockchainAnimation] = React.useState(false);
   const [txHash, setTxHash] = React.useState<string>('');
 
   const sign = async () => {
     if (!hash || !account) {
-      setStatus('Conecta una wallet primero');
+      toast.error('Conecta una wallet primero', {
+        icon: '🔌',
+        duration: 3000,
+      });
       return;
     }
     
@@ -40,17 +51,15 @@ IMPORTANTE: Esta firma será tu certificado de autenticidad.`;
       const sig = await signMessage(ethers.getBytes(hash));
       setSignature(sig);
       
-      // Alert de éxito con la firma generada
-      alert(`✅ FIRMA GENERADA EXITOSAMENTE
-
-📝 Firma: ${sig.substring(0, 30)}...${sig.substring(sig.length - 20)}
-📊 Longitud: ${sig.length} caracteres
-
-Ahora puedes almacenar este documento en la blockchain.`);
-      
-      setStatus('✅ Firma generada');
-    } catch (err: any) {
-      setStatus('❌ Error: ' + err.message);
+      toast.success('Firma generada exitosamente', {
+        icon: '✍️',
+        duration: 3000,
+      });
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'Error desconocido';
+      toast.error('Error al firmar: ' + errorMessage, {
+        duration: 5000,
+      });
     } finally {
       setLoading(false);
     }
@@ -59,12 +68,30 @@ Ahora puedes almacenar este documento en la blockchain.`);
   const store = async () => {
     if (!signature || !account) return;
     
+    // Verificar que la wallet actual sea la que firmó el documento
+    try {
+      const recoveredAddress = ethers.verifyMessage(ethers.getBytes(hash), signature);
+      if (recoveredAddress.toLowerCase() !== account.toLowerCase()) {
+        toast.error('Esta firma fue generada por otra wallet. Solo el firmante original puede almacenar el documento.', {
+          duration: 6000,
+          icon: '🚫',
+        });
+        return;
+      }
+    } catch {
+      toast.error('Error al verificar la firma', {
+        duration: 4000,
+      });
+      return;
+    }
+    
     // Alert de confirmación antes de almacenar
+    const ipfsInfo = ipfsCID ? `\n📦 IPFS CID: ${ipfsCID}` : '\n⚠️ Sin almacenamiento IPFS';
     const confirmStore = `⛓️ CONFIRMAR ALMACENAMIENTO EN BLOCKCHAIN
 
 📄 Documento: ${filename || 'Sin nombre'}
 🔑 Hash: ${hash.substring(0, 20)}...
-📝 Firma: ${signature.substring(0, 20)}...
+📝 Firma: ${signature.substring(0, 20)}...${ipfsInfo}
 👤 Firmante: ${account}
 🏛️ Contrato: ${CONTRACT_ADDRESS}
 💰 Costo: Gas fee requerido
@@ -77,43 +104,72 @@ Ahora puedes almacenar este documento en la blockchain.`);
     
     try {
       setLoading(true);
-      setStatus('🚀 Enviando a la blockchain...');
       setShowBlockchainAnimation(true);
       
-      const tx = await storeDocumentHash(hash, Math.floor(Date.now() / 1000), signature, account);
+      const tx = await storeDocumentHash(
+        hash, 
+        Math.floor(Date.now() / 1000), 
+        signature, 
+        account,
+        ipfsCID || '',  // Pasar CID de IPFS o string vacío
+        filename || ''   // Pasar nombre del archivo
+      );
       setTxHash(tx.hash);
+      
+      toast.success('Documento almacenado en blockchain', {
+        icon: '⛓️',
+        duration: 5000,
+      });
+      
+      // Copiar hash al portapapeles
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(tx.hash).then(() => {
+          toast.success('Hash copiado al portapapeles', {
+            icon: '📋',
+            duration: 2000,
+          });
+        }).catch(() => {});
+      }
       
       // Esperar a que termine la animación
       setTimeout(() => {
         setShowBlockchainAnimation(false);
-        setStatus('✅ Documento almacenado en blockchain');
         // No limpiar firma para poder ver el transaction hash
       }, 1500);
-    } catch (err: any) {
-      let errorMessage = '❌ Error al almacenar documento';
+    } catch (err: unknown) {
+      const error = err as { message?: string; data?: string; error?: { data?: string }; code?: string };
       
       try {
-        const errorMsg = err?.message || '';
-        const errorData = err?.data || err?.error?.data || '';
-        const errorCode = err?.code || '';
+        const errorMsg = error?.message || '';
+        const errorData = error?.data || error?.error?.data || '';
+        const errorCode = error?.code || '';
         
         // Detectar errores específicos del contrato
         // DocumentAlreadyExists tiene selector 0xcd934580
         if (errorMsg.includes('DocumentAlreadyExists') || 
             String(errorData).includes('0xcd934580') ||
             errorMsg.includes('0xcd934580')) {
-          errorMessage = '⚠️ DOCUMENTO DUPLICADO: Este documento ya fue almacenado previamente en la blockchain';
+          toast('Este documento ya fue registrado anteriormente', {
+            duration: 5000,
+            icon: '⚠️',
+          });
         } else if (errorMsg.includes('InvalidHash')) {
-          errorMessage = '❌ Hash de documento inválido';
+          toast.error('Hash de documento inválido', { duration: 4000 });
         } else if (errorMsg.includes('InvalidSigner')) {
-          errorMessage = '❌ Dirección del firmante inválida';
+          toast.error('Dirección del firmante inválida', { duration: 4000 });
         } else if (errorMsg.includes('user rejected') || errorMsg.includes('User denied') || errorCode === 'ACTION_REJECTED') {
-          errorMessage = '❌ Transacción rechazada por el usuario';
+          toast.error('Transacción rechazada', { duration: 3000 });
         } else if (errorMsg.includes('insufficient funds')) {
-          errorMessage = '❌ Saldo insuficiente para pagar el gas';
+          toast.error('Saldo insuficiente para el gas', { 
+            duration: 5000,
+            icon: '💰' 
+          });
         } else if (errorMsg.includes('execution reverted')) {
           // Error genérico de ejecución - probablemente un custom error no identificado
-          errorMessage = '⚠️ Transacción rechazada por el contrato. Posible documento duplicado o datos inválidos.';
+          toast('Transacción rechazada por el contrato', {
+            duration: 5000,
+            icon: '⚠️',
+          });
         } else if (errorMsg) {
           // Limpiar el mensaje de error para hacerlo más legible
           const cleanMsg = errorMsg
@@ -122,13 +178,13 @@ Ahora puedes almacenar este documento en la blockchain.`);
             .replace(/\(.*?\)/g, '')
             .trim()
             .substring(0, 150);
-          errorMessage = cleanMsg ? `❌ ${cleanMsg}` : '❌ Error al almacenar documento';
+          toast.error(cleanMsg || 'Error al almacenar documento', {
+            duration: 5000,
+          });
         }
-      } catch (parseError) {
-        console.error('Error parseando mensaje:', parseError);
+      } catch {
+        // Ignorar errores de parsing
       }
-      
-      setStatus(errorMessage);
     } finally {
       setLoading(false);
     }
@@ -138,6 +194,10 @@ Ahora puedes almacenar este documento en la blockchain.`);
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(addr);
+        toast.success('Dirección copiada', {
+          icon: '📋',
+          duration: 2000,
+        });
       } else {
         const textarea = document.createElement('textarea');
         textarea.value = addr;
@@ -147,8 +207,13 @@ Ahora puedes almacenar este documento en la blockchain.`);
         textarea.select();
         document.execCommand('copy');
         document.body.removeChild(textarea);
+        toast.success('Dirección copiada', {
+          icon: '📋',
+          duration: 2000,
+        });
       }
     } catch (err) {
+      toast.error('Error al copiar dirección');
       console.error('Error copying:', err);
     }
   };
@@ -282,18 +347,6 @@ Ahora puedes almacenar este documento en la blockchain.`);
             )}
           </button>
         </>
-      )}
-      
-      {status && (
-        <div className={`text-sm text-center p-3 rounded-lg animate-slide-down ${
-          status.includes('✅') 
-            ? 'bg-green-900/30 text-green-400 border border-green-900/50' 
-            : status.includes('⚠️')
-            ? 'bg-yellow-900/30 text-yellow-400 border border-yellow-900/50'
-            : 'bg-red-900/30 text-red-400 border border-red-900/50'
-        }`}>
-          {status}
-        </div>
       )}
 
       {/* Mostrar Transaction Hash después de almacenar */}

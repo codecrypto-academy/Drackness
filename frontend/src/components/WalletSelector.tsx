@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import { useWallet } from '@/contexts/MetaMaskContext';
 import { ethers } from 'ethers';
 
@@ -21,6 +22,9 @@ export default function WalletSelector() {
           setBalance(ethers.formatEther(bal));
         } catch (error) {
           console.error('Error fetching balance:', error);
+          toast.error('Error obteniendo balance', {
+            duration: 3000,
+          });
           setBalance('0');
         }
       } else {
@@ -50,6 +54,10 @@ export default function WalletSelector() {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(address).then(() => {
           setCopied(true);
+          toast.success('Dirección copiada', {
+            icon: '📋',
+            duration: 2000,
+          });
           setTimeout(() => setCopied(false), 2000);
         }).catch(() => {
           // Si falla, usar método de fallback
@@ -61,6 +69,7 @@ export default function WalletSelector() {
       }
     } catch (err) {
       console.error('Error copying:', err);
+      toast.error('Error al copiar dirección');
       // Último intento con fallback
       fallbackCopy(address);
     }
@@ -83,10 +92,17 @@ export default function WalletSelector() {
       
       if (successful) {
         setCopied(true);
+        toast.success('Dirección copiada', {
+          icon: '📋',
+          duration: 2000,
+        });
         setTimeout(() => setCopied(false), 2000);
+      } else {
+        toast.error('Error al copiar dirección');
       }
     } catch (err) {
       console.error('Fallback copy failed:', err);
+      toast.error('Error al copiar dirección');
     }
   };
 

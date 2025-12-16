@@ -2,20 +2,26 @@
 
 import React from 'react';
 import { ethers } from 'ethers';
+import toast from 'react-hot-toast';
 import { useContract } from '@/hooks/useContract';
 
 export default function DocumentVerifier() {
   const { isDocumentStored, getDocumentInfo, verifyDocument } = useContract();
   const [file, setFile] = React.useState<File | null>(null);
   const [signerInput, setSignerInput] = React.useState<string>('');
-  const [status, setStatus] = React.useState<string>('');
   const [loading, setLoading] = React.useState(false);
-  const [info, setInfo] = React.useState<any>(null);
+  const [info, setInfo] = React.useState<{
+    hash: string;
+    signer: string;
+    signature: string;
+    timestamp: string;
+    ipfsCID: string;
+    fileName: string;
+  } | null>(null);
   const [isDragging, setIsDragging] = React.useState(false);
 
   const processFile = (selectedFile: File) => {
     setFile(selectedFile);
-    setStatus('');
     setInfo(null);
   };
 
@@ -51,19 +57,23 @@ export default function DocumentVerifier() {
     if (!file) return;
     
     if (!signerInput) {
-      setStatus('⚠️ Por favor ingresa la dirección del firmante para verificar');
+      toast('Por favor ingresa la dirección del firmante', {
+        icon: '⚠️',
+        duration: 3000,
+      });
       return;
     }
     
     try {
       setLoading(true);
-      setStatus('🔍 Verificando documento en blockchain...');
       const buf = new Uint8Array(await file.arrayBuffer());
       const hash = ethers.keccak256(buf);
       const exists = await isDocumentStored(hash);
       
       if (!exists) {
-        setStatus('❌ Documento no encontrado en blockchain');
+        toast.error('Documento no encontrado en blockchain', {
+          duration: 4000,
+        });
         setInfo(null);
         return;
       }
@@ -72,17 +82,30 @@ export default function DocumentVerifier() {
       const ok = await verifyDocument(hash, docInfo.signer, docInfo.signature);
       const signerMatch = docInfo.signer.toLowerCase() === signerInput.toLowerCase();
       
-      setInfo({
-        hash,
-        signer: docInfo.signer,
-        timestamp: new Date(Number(docInfo.timestamp) * 1000).toLocaleString(),
-        signature: docInfo.signature,
-        isValid: ok && signerMatch,
+      if (ok && signerMatch) {
+        setInfo({
+          hash,
+          signer: docInfo.signer,
+          timestamp: new Date(Number(docInfo.timestamp) * 1000).toLocaleString(),
+          signature: docInfo.signature,
+          ipfsCID: docInfo.ipfsCID || '',
+          fileName: docInfo.fileName || '',
+        });
+        toast.success('Documento válido - Firma verificada correctamente', {
+          icon: '✅',
+          duration: 5000,
+        });
+      } else {
+        setInfo(null);
+        toast.error('Firma inválida - El documento no coincide con el firmante', {
+          duration: 5000,
+        });
+      }
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'Error desconocido';
+      toast.error('Error al verificar: ' + errorMessage, {
+        duration: 4000,
       });
-      
-      setStatus(ok && signerMatch ? '✅ DOCUMENTO VÁLIDO' : '❌ FIRMA INVÁLIDA');
-    } catch (err: any) {
-      setStatus('❌ Error: ' + err.message);
     } finally {
       setLoading(false);
     }
@@ -157,20 +180,6 @@ export default function DocumentVerifier() {
         )}
       </button>
       
-      {status && (
-        <p className={`text-sm text-center p-3 rounded-lg animate-slide-down ${
-          status.includes('✅') 
-            ? 'bg-green-900/30 text-green-400 border border-green-500/50' 
-            : status.includes('⚠️')
-            ? 'bg-yellow-900/30 text-yellow-400 border border-yellow-500/50'
-            : status.includes('🔍')
-            ? 'bg-blue-900/30 text-blue-400 border border-blue-500/50'
-            : 'bg-red-900/30 text-red-400 border border-red-500/50'
-        }`}>
-          {status}
-        </p>
-      )}
-      
       {info && (
         <div className="space-y-3 animate-fade-in">
           <div className="p-4 bg-zinc-800/50 rounded-lg space-y-3 text-sm">
@@ -186,7 +195,12 @@ export default function DocumentVerifier() {
                   onClick={() => {
                     try {
                       if (navigator.clipboard && navigator.clipboard.writeText) {
-                        navigator.clipboard.writeText(info.signer);
+                        navigator.clipboard.writeText(info.signer).then(() => {
+                          toast.success('Dirección copiada', {
+                            icon: '📋',
+                            duration: 2000,
+                          });
+                        });
                       } else {
                         const textarea = document.createElement('textarea');
                         textarea.value = info.signer;
@@ -196,9 +210,14 @@ export default function DocumentVerifier() {
                         textarea.select();
                         document.execCommand('copy');
                         document.body.removeChild(textarea);
+                        toast.success('Dirección copiada', {
+                          icon: '📋',
+                          duration: 2000,
+                        });
                       }
                     } catch (err) {
                       console.error('Error copying:', err);
+                      toast.error('Error al copiar dirección');
                     }
                   }}
                   className="text-xs px-2 py-1 bg-green-600/30 hover:bg-green-600/50 rounded transition-colors"

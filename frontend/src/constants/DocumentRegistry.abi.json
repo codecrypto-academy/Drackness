@@ -48,6 +48,16 @@
         "name": "signature",
         "type": "bytes",
         "internalType": "bytes"
+      },
+      {
+        "name": "ipfsCID",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "fileName",
+        "type": "string",
+        "internalType": "string"
       }
     ],
     "stateMutability": "view"
@@ -119,6 +129,16 @@
             "name": "signature",
             "type": "bytes",
             "internalType": "bytes"
+          },
+          {
+            "name": "ipfsCID",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "fileName",
+            "type": "string",
+            "internalType": "string"
           }
         ]
       }
@@ -186,6 +206,16 @@
         "name": "_signer",
         "type": "address",
         "internalType": "address"
+      },
+      {
+        "name": "_ipfsCID",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "_fileName",
+        "type": "string",
+        "internalType": "string"
       }
     ],
     "outputs": [],
@@ -247,6 +277,18 @@
         "type": "bytes",
         "indexed": false,
         "internalType": "bytes"
+      },
+      {
+        "name": "ipfsCID",
+        "type": "string",
+        "indexed": false,
+        "internalType": "string"
+      },
+      {
+        "name": "fileName",
+        "type": "string",
+        "indexed": false,
+        "internalType": "string"
       }
     ],
     "anonymous": false

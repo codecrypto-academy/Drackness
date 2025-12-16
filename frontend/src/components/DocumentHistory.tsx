@@ -1,8 +1,10 @@
 'use client';
 
 import React from 'react';
+import toast from 'react-hot-toast';
 import { useContract } from '@/hooks/useContract';
 import { CONTRACT_ADDRESS } from '@/constants/contracts';
+import { getIPFSGatewayURL, downloadAndSaveIPFSFile } from '@/utils/ipfs';
 
 export default function DocumentHistory({ 
   expandedItems, 
@@ -12,8 +14,16 @@ export default function DocumentHistory({
   setExpandedItems: React.Dispatch<React.SetStateAction<Set<number>>>;
 }) {
   const { getDocumentCount, getDocumentHashByIndex, getDocumentInfo } = useContract();
-  const [items, setItems] = React.useState<{ hash: string; signer: string; timestamp: number; signature: string }[]>([]);
+  const [items, setItems] = React.useState<{ 
+    hash: string; 
+    signer: string; 
+    timestamp: number; 
+    signature: string;
+    ipfsCID: string;
+    fileName: string;
+  }[]>([]);
   const [loading, setLoading] = React.useState(false);
+  const [downloadingCID, setDownloadingCID] = React.useState<string>('');
   
   // Estados para filtros
   const [filterSigner, setFilterSigner] = React.useState<string>('');
@@ -31,6 +41,22 @@ export default function DocumentHistory({
     setExpandedItems(newExpanded);
   };
 
+  const handleDownloadIPFS = async (cid: string, fileName: string) => {
+    try {
+      setDownloadingCID(cid);
+      toast.loading('Descargando desde IPFS...', { id: cid });
+      await downloadAndSaveIPFSFile(cid, fileName);
+      toast.success('Archivo descargado', { id: cid, icon: '📥' });
+    } catch (error) {
+      toast.error(`Error: ${error instanceof Error ? error.message : 'Unknown error'}`, { 
+        id: cid,
+        duration: 5000 
+      });
+    } finally {
+      setDownloadingCID('');
+    }
+  };
+
   React.useEffect(() => {
     let isMounted = true;
     
@@ -38,17 +64,36 @@ export default function DocumentHistory({
       try {
         setLoading(true);
         const count = await getDocumentCount();
-        const arr: { hash: string; signer: string; timestamp: number; signature: string }[] = [];
+        const arr: { 
+          hash: string; 
+          signer: string; 
+          timestamp: number; 
+          signature: string;
+          ipfsCID: string;
+          fileName: string;
+        }[] = [];
         for (let i = 0; i < Number(count); i++) {
           const h = await getDocumentHashByIndex(i);
           const info = await getDocumentInfo(h);
-          arr.push({ hash: h, signer: info.signer, timestamp: Number(info.timestamp), signature: info.signature });
+          arr.push({ 
+            hash: h, 
+            signer: info.signer, 
+            timestamp: Number(info.timestamp), 
+            signature: info.signature,
+            ipfsCID: info.ipfsCID || '',
+            fileName: info.fileName || ''
+          });
         }
         if (isMounted) {
           setItems(arr);
         }
       } catch (err) {
         console.error(err);
+        if (isMounted) {
+          toast.error('Error cargando historial de documentos', {
+            duration: 4000,
+          });
+        }
       } finally {
         if (isMounted) {
           setLoading(false);
@@ -61,6 +106,7 @@ export default function DocumentHistory({
     return () => {
       isMounted = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const copyAddress = (addr: string) => {
@@ -89,7 +135,7 @@ export default function DocumentHistory({
       return;
     }
 
-    const headers = ['#', 'Hash', 'Firmante', 'Fecha', 'Hora', 'Timestamp', 'Firma'];
+    const headers = ['#', 'Hash', 'Firmante', 'Fecha', 'Hora', 'Timestamp', 'Firma', 'IPFS CID'];
     const rows = filteredItems.map((item, idx) => {
       const date = new Date(item.timestamp * 1000);
       return [
@@ -99,7 +145,8 @@ export default function DocumentHistory({
         date.toLocaleDateString('es-ES'),
         date.toLocaleTimeString('es-ES'),
         item.timestamp,
-        item.signature
+        item.signature,
+        item.ipfsCID || 'N/A'
       ];
     });
 
@@ -407,10 +454,50 @@ export default function DocumentHistory({
                           day: 'numeric',
                           hour: '2-digit',
                           minute: '2-digit',
-                          second: '2-digit'
                         })}
                       </p>
                     </div>
+
+                    {/* IPFS Section */}
+                    {it.ipfsCID && (
+                      <div className="p-3 bg-cyan-900/20 border border-cyan-500/30 rounded space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-semibold text-cyan-400">📦 ALMACENADO EN IPFS:</span>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              copyAddress(it.ipfsCID);
+                            }}
+                            className="text-xs px-2 py-1 bg-cyan-600/30 hover:bg-cyan-600/50 rounded transition-colors"
+                            title="Copiar CID de IPFS"
+                          >
+                            📋 Copiar CID
+                          </button>
+                        </div>
+                        <p className="font-mono text-xs break-all text-white bg-black/30 p-2 rounded">{it.ipfsCID}</p>
+                        
+                        <div className="flex gap-2 pt-2">
+                          <a
+                            href={getIPFSGatewayURL(it.ipfsCID)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex-1 text-xs px-3 py-2 bg-cyan-600/30 hover:bg-cyan-600/50 rounded transition-colors text-center"
+                          >
+                            🌐 Ver en Gateway
+                          </a>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDownloadIPFS(it.ipfsCID, it.fileName || `document-${idx}`);
+                            }}
+                            disabled={downloadingCID === it.ipfsCID}
+                            className="flex-1 text-xs px-3 py-2 bg-cyan-600/30 hover:bg-cyan-600/50 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            {downloadingCID === it.ipfsCID ? '⏳ Descargando...' : '💾 Descargar'}
+                          </button>
+                        </div>
+                      </div>
+                    )}
 
                     <div>
                       <span className="text-xs text-zinc-400 block mb-1">✍️ Firma Digital Completa:</span>

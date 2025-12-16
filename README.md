@@ -1,50 +1,115 @@
-# 📄 Document Registry dApp
+# 📄 Document Registry dApp + IPFS
 
-Aplicación descentralizada (dApp) para almacenar y verificar la autenticidad de documentos usando blockchain Ethereum.
+Aplicación descentralizada (dApp) para almacenar y verificar la autenticidad de documentos usando blockchain Ethereum e IPFS.
 
 ## 🎯 ¿Qué hace esta aplicación?
 
 Esta dApp permite:
 - ✅ **Firmar documentos digitalmente** - Crea una firma criptográfica única
 - ✅ **Almacenar en blockchain** - Guarda el hash del documento de forma inmutable
+- ✅ **IPFS Integration** - Almacena el archivo completo en IPFS descentralizado
 - ✅ **Verificar autenticidad** - Comprueba si un documento fue modificado
 - ✅ **Ver historial** - Consulta todos los documentos almacenados con filtros avanzados
+- ✅ **Descargar desde IPFS** - Recupera archivos almacenados con su extensión original
 - ✅ **Drag & Drop** - Sube archivos arrastrando y soltando
 - ✅ **Exportar CSV** - Descarga el historial completo
 - ✅ **Dark/Light Mode** - Tema oscuro y Cyber Mode (cyan)
 - ✅ **Animaciones modernas** - Transiciones fluidas y efectos visuales
+- ✅ **Toast Notifications** - Notificaciones no intrusivas para cada acción
+- ✅ **Responsive Design** - Optimizado para móviles, tablets y desktop
 
-**Importante**: NO almacena el documento completo, solo su "huella digital" (hash). Esto garantiza privacidad y bajo costo.
+**Arquitectura híbrida**: 
+- **Blockchain**: Hash del documento + firma digital + CID de IPFS
+- **IPFS**: Archivo completo descentralizado
 
 ## ✨ Características Destacadas
+
+### 📦 Almacenamiento IPFS
+- **Nodo local**: IPFS Kubo daemon corriendo en tu máquina
+- **Descentralizado**: Los archivos se distribuyen en la red IPFS
+- **Content Addressing**: Cada archivo tiene un CID único
+- **Gateway local**: Acceso HTTP a archivos en http://127.0.0.1:8080
+- **API local**: Subida de archivos en http://127.0.0.1:5001
+- **Descarga directa**: Recupera archivos desde el historial
+- **Indicador de estado**: Muestra si IPFS está conectado
 
 ### 🎨 Interfaz Moderna
 - **Cyber Mode**: Tema futurista con acentos cyan y slate oscuro
 - **Dark Mode**: Tema oscuro con tonos violeta
 - **Animaciones fluidas**: Transiciones tipo libro al cambiar tabs
-- **Fondo animado**: Cadena de bloques en movimiento
+- **Fondo animado**: Cadena de bloques en movimiento con opacidad mejorada
 - **Efectos hover**: Escalado y glow en elementos interactivos
+- **Toast Notifications**: Sistema de notificaciones no intrusivas con react-hot-toast
+- **Responsive Mobile**: Diseño adaptativo con breakpoints para móvil, tablet y desktop
+- **Accesibilidad**: Touch targets mínimo 44x44px, scroll horizontal en tabs móviles
 
 ### 📁 Gestión de Archivos
 - **Drag & Drop**: Arrastra archivos para subirlos
 - **Validación automática**: Hash SHA-256 calculado en el navegador
-- **Feedback visual**: Emojis y animaciones durante el proceso
+- **Subida a IPFS**: Automática cuando IPFS está disponible
+- **Feedback visual**: Emojis, animaciones y toast notifications durante el proceso
 - **Soporte universal**: Cualquier tipo de archivo
+- **Extensión preservada**: Campo fileName en blockchain mantiene extensión original
+- **Validación de firmante**: Verifica que la firma corresponda a la wallet activa antes de almacenar
 
 ### 🔍 Historial Avanzado
 - **Filtros múltiples**: Por firmante, fecha desde/hasta
 - **Búsqueda contains**: Filtra por dirección parcial o completa
 - **Ordenamiento**: Ascendente/descendente por fecha
-- **Exportación CSV**: Descarga todos los registros
+- **Exportación CSV**: Descarga todos los registros (incluye CID IPFS y fileName)
 - **Vista expandible**: Click para ver detalles completos
+- **Enlaces IPFS**: Botón para ver en gateway y descargar con extensión original
 - **Direcciones completas**: Sin truncar en el listado
+- **Toast notifications**: Confirmación de descarga IPFS, copiar, exportar CSV
 
 ### 💼 Gestión de Wallets
 - **10 Wallets Anvil**: Selector con las cuentas pre-financiadas
 - **Balance en tiempo real**: Muestra ETH disponible (actualizado cada 5s)
 - **Cambio rápido**: Switch entre wallets sin recargar
-- **Copiar dirección**: Un click para copiar al portapapeles
+- **Copiar dirección**: Un click para copiar al portapapeles con toast de confirmación
 - **Sin MetaMask**: Sistema integrado, no requiere extensiones
+
+---
+
+## 🎨 Sistema de Notificaciones (Toast)
+
+La aplicación usa **react-hot-toast** para notificaciones no intrusivas:
+
+### Tipos de Toast
+- ✅ **Success** (verde): Acciones completadas exitosamente
+- ❌ **Error** (rojo): Errores con mensajes descriptivos
+- ⏳ **Loading** (spinner): Operaciones en progreso (IPFS, blockchain)
+
+### Eventos Notificados
+- **DocumentSigner**:
+  - ✍️ Firma generada
+  - ⛓️ Documento almacenado en blockchain
+  - 📋 Hash copiado al portapapeles
+  - 📋 Dirección copiada
+  - ⚠️ Documento duplicado
+  - 🚫 Firma inválida (firmante diferente a wallet activa)
+  - 💰 Saldo insuficiente para gas
+  
+- **DocumentVerifier**:
+  - ✅ Documento válido (muestra información)
+  - ❌ Firma inválida
+  - 📋 Hash/dirección copiada
+  
+- **DocumentHistory**:
+  - 📦 Descargando desde IPFS... → 📥 Descarga completa
+  - 📋 Copiado al portapapeles
+  - 📊 CSV exportado
+  
+- **FileUploader**:
+  - 📦 Subiendo a IPFS...
+  - ✅ Archivo subido exitosamente
+
+### Características
+- **Posición**: Esquina inferior derecha (bottom-right)
+- **Auto-dismiss**: Desaparecen después de 4 segundos
+- **Tema oscuro**: Estilo consistente con la UI
+- **No bloquea**: La interfaz sigue siendo interactiva
+- **Iconos personalizados**: Emojis claros para cada tipo de acción
 
 ---
 
@@ -57,13 +122,16 @@ documentSignStorageFLG/
 │   ├── test/              # Tests del contrato
 │   └── script/            # Scripts de despliegue
 │
+├── scripts/               # Scripts de utilidad
+│   └── start-ipfs.sh     # Iniciar daemon IPFS
+│
 └── frontend/              # Interfaz web (Next.js + React)
     ├── src/
     │   ├── app/          # Páginas de la aplicación
     │   ├── components/   # Componentes React
     │   ├── contexts/     # Context API (estado global)
     │   ├── hooks/        # Custom hooks
-    │   ├── utils/        # Funciones auxiliares
+    │   ├── utils/        # Funciones auxiliares (incluye IPFS)
     │   └── constants/    # Constantes y ABI
     └── .env.local        # Variables de entorno
 ```
@@ -87,7 +155,19 @@ Antes de comenzar, necesitas tener instalado:
    foundryup
    ```
 
-3. **Git**
+3. **IPFS Kubo** (para almacenamiento descentralizado)
+   ```bash
+   # Linux/Mac
+   wget https://dist.ipfs.tech/kubo/v0.24.0/kubo_v0.24.0_linux-amd64.tar.gz
+   tar -xvzf kubo_v0.24.0_linux-amd64.tar.gz
+   cd kubo
+   sudo ./install.sh
+   
+   # Verificar instalación
+   ipfs --version
+   ```
+
+4. **Git**
    ```bash
    git --version
    ```
@@ -129,6 +209,10 @@ NEXT_PUBLIC_CHAIN_ID=31337
 
 # Mnemonic de Anvil (NO USAR EN PRODUCCIÓN)
 NEXT_PUBLIC_MNEMONIC="test test test test test test test test test test test junk"
+
+# IPFS Configuration
+NEXT_PUBLIC_IPFS_API_URL=http://127.0.0.1:5001
+NEXT_PUBLIC_IPFS_GATEWAY_URL=http://127.0.0.1:8080
 ```
 
 **⚠️ IMPORTANTE**: Estas claves son solo para desarrollo local. NUNCA uses estas credenciales en producción.
@@ -137,13 +221,29 @@ NEXT_PUBLIC_MNEMONIC="test test test test test test test test test test test jun
 
 ## 🎮 Cómo Usar la Aplicación
 
-### Terminal 1: Iniciar Anvil (blockchain local)
+### Terminal 1: Iniciar IPFS Daemon
 
+```bash
+# Opción A: Usar el script automático
+./scripts/start-ipfs.sh
+
+# Opción B: Manual
+ipfs daemon
+```
+
+Esto iniciará el daemon IPFS en:
+- **API**: `http://127.0.0.1:5001`
+- **Gateway**: `http://127.0.0.1:8080`
+
+### Terminal 2: Iniciar Anvil (blockchain local)
+
+```bash
+anvil
 ```
 
 Esto iniciará un nodo Ethereum local en `http://localhost:8545` con 10 wallets pre-financiadas.
 
-### Terminal 2: Desplegar el Smart Contract
+### Terminal 3: Desplegar el Smart Contract
 
 ```bash
 cd contracts
@@ -155,7 +255,7 @@ forge script script/Deploy.s.sol \
 
 **Copia la dirección del contrato** que aparece en la salida (algo como `0x0DCd...`).
 
-### Terminal 3: Iniciar el Frontend
+### Terminal 4: Iniciar el Frontend
 
 ```bash
 cd frontend
@@ -179,13 +279,15 @@ La aplicación estará disponible en: **http://localhost:3000**
 1. Ve a la pestaña **"📤 Upload & Sign"**
 2. **Arrastra y suelta** un archivo o haz click en la zona de carga
    - Verás una animación mientras se procesa el archivo
+   - Si IPFS está disponible, se subirá automáticamente
 3. Se calculará automáticamente el hash del documento
+   - También verás el **IPFS CID** si fue subido exitosamente
 4. Haz click en **"① Sign Document"**
    - Confirma en el alert que aparece
    - Se generará una firma digital
 5. Haz click en **"② Store on Blockchain"**
-   - Confirma la transacción
-   - ¡Tu documento ahora está registrado en la blockchain!
+   - Confirma la transacción (incluye el CID de IPFS)
+   - ¡Tu documento ahora está registrado en blockchain e IPFS!
 6. Verás el **Transaction Hash** - guárdalo como comprobante
 
 ### 3. Verificar un Documento
@@ -195,29 +297,56 @@ La aplicación estará disponible en: **http://localhost:3000**
 3. Pega la **dirección de la wallet** que lo firmó
 4. Haz click en **"Verify Document"**
 5. Resultado:
-   - ✅ **VÁLIDO**: El documento no ha sido modificado
-   - ❌ **INVÁLIDO**: El documento fue alterado o no existe
+   - ✅ **VÁLIDO**: El documento no ha sido modificado (muestra información)
+   - ❌ **INVÁLIDO**: El documento fue alterado o no existe (solo toast error)
 
+**Nota**: Ahora usa toast notifications en lugar de alerts bloqueantes.
+
+### 4. Descargar desde IPFS
+
+1. Ve a la pestaña **"📜 History"**
+2. Localiza el documento que quieres recuperar
+3. Haz click en el registro para expandir detalles
+4. En la sección **"IPFS"** verás:
+   - **Ver en Gateway**: Abre el archivo en el navegador
+   - **Descargar**: Descarga el archivo a tu computadora con su extensión original
+5. El archivo se descarga directamente desde IPFS
+6. Verás una toast notification:
+   - ⏳ "📦 Descargando desde IPFS..."
+   - ✅ "📥 Archivo descargado exitosamente"
 ### 4. Ver y Filtrar Historial de Documentos
 
-1. Ve a la pestaña **"📚 History"**
+1. Ve a la pestaña **"� History"**
 2. Usa los **filtros de búsqueda**:
    - **Firmante**: Filtra por dirección (completa o parcial)
    - **Desde/Hasta**: Filtra por rango de fechas
    - **Ordenar**: Más recientes o más antiguos primero
-3. **Exporta los datos**: Click en "📊 Exportar CSV" para descargar
+3. **Exporta los datos**: Click en "📊 Exportar CSV" para descargar (incluye CID IPFS y fileName)
 4. Haz click en cualquier registro para expandir y ver:
    - Hash completo del documento
    - Dirección del firmante
    - Fecha y hora de la firma
    - Firma digital completa
+   - CID de IPFS (si existe)
+   - Nombre original del archivo con extensión
 5. Usa los botones de copiar (📋) para copiar hashes, direcciones o firmas
+6. Todas las acciones muestran toast notifications de confirmación
 
 ### 5. Cambiar Tema (Light/Dark Mode)
 
 1. En la esquina superior derecha, junto al selector de wallet
 2. Click en el icono **☀️** (modo oscuro) o **🌙** (modo claro)
 3. El tema se guarda automáticamente en tu navegador
+
+### 6. Uso en Dispositivos Móviles
+
+La aplicación está optimizada para móviles con:
+- **Header responsive**: Se ajusta al ancho de pantalla
+- **Tabs deslizables**: Desliza horizontalmente para ver todas las pestañas
+- **Botones táctiles**: Tamaño mínimo 44x44px para fácil pulsación
+- **Contenido adaptativo**: Padding reducido en pantallas pequeñas
+- **FAB reducido**: Botón flotante de 3rem en móvil
+- **Toast visible**: Notificaciones legibles en pantallas pequeñas
 
 ---
 
@@ -231,6 +360,8 @@ Archivo: `frontend/.env.local`
 | `NEXT_PUBLIC_RPC_URL` | URL del nodo Ethereum | `http://localhost:8545` |
 | `NEXT_PUBLIC_CHAIN_ID` | ID de la red blockchain | `31337` (Anvil local) |
 | `NEXT_PUBLIC_MNEMONIC` | Frase semilla para derivar wallets | Mnemonic de Anvil (solo dev) |
+| `NEXT_PUBLIC_IPFS_API_URL` | URL de la API IPFS local | `http://127.0.0.1:5001` |
+| `NEXT_PUBLIC_IPFS_GATEWAY_URL` | URL del gateway IPFS local | `http://127.0.0.1:8080` |
 
 **Seguridad**:
 - ✅ El prefijo `NEXT_PUBLIC_` expone estas variables al navegador
@@ -510,7 +641,10 @@ Toggle para cambiar entre modo claro y oscuro.
 - **Validaciones**: Hash no puede ser 0x0, firmante no puede ser 0x0
 - **Modifiers**: Previenen duplicados y acceso a docs inexistentes
 - **Eventos**: Cada acción emite eventos auditables
-- **Tests completos**: 24 tests cubren casos normales y edge
+- **Tests completos**: 30 tests cubren casos normales, edge cases, IPFS y fileName
+- **Validación de firmante**: Verifica que la firma corresponda a la wallet activa
+- **Toast notifications**: Feedback claro sin bloquear la interfaz
+- **Preservación de metadata**: Campo fileName mantiene extensión original
 
 ### ⚠️ Consideraciones de Seguridad
 
@@ -572,6 +706,22 @@ documentSignStorageFLG/
 ### Contrato no responde
 - Verifica Anvil corriendo: `curl -X POST -H "Content-Type: application/json" --data '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}' http://localhost:8545`
 - Verifica dirección en `.env.local` coincide con la desplegada
+
+### IPFS no conecta
+- Verifica daemon corriendo: `ipfs id`
+- Inicia IPFS: `bash scripts/start-ipfs.sh`
+- Verifica API: `curl http://127.0.0.1:5001/api/v0/version`
+- Verifica gateway: `curl http://127.0.0.1:8080/ipfs/bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi`
+
+### Toast notifications no aparecen
+- Verifica que `react-hot-toast` está instalado: `npm list react-hot-toast`
+- Revisa consola del navegador para errores
+- Asegúrate de que `<Toaster />` está en layout.tsx
+
+### Responsive no funciona en móvil
+- Limpia caché del navegador
+- Verifica viewport meta tag en layout.tsx
+- Usa Chrome DevTools en modo responsive (F12 → Toggle device toolbar)
 
 ## 📝 Licencia
 

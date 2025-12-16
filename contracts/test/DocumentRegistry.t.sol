@@ -14,7 +14,15 @@ contract DocumentRegistryTest is Test {
     }
 
     function _store(bytes32 hash, address signer, bytes memory signature) internal {
-        registry.storeDocumentHash(hash, block.timestamp, signature, signer);
+        registry.storeDocumentHash(hash, block.timestamp, signature, signer, "", "");
+    }
+
+    function _storeWithIPFS(bytes32 hash, address signer, bytes memory signature, string memory ipfsCID) internal {
+        registry.storeDocumentHash(hash, block.timestamp, signature, signer, ipfsCID, "document.pdf");
+    }
+    
+    function _storeWithIPFSAndFileName(bytes32 hash, address signer, bytes memory signature, string memory ipfsCID, string memory fileName) internal {
+        registry.storeDocumentHash(hash, block.timestamp, signature, signer, ipfsCID, fileName);
     }
 
     function test_StoreDocument_Succeeds() public {
@@ -99,8 +107,19 @@ contract DocumentRegistryTest is Test {
         uint256 timestamp = block.timestamp;
         
         vm.expectEmit(true, true, false, true);
-        emit DocumentRegistry.DocumentStored(hash, user, timestamp, signature);
+        emit DocumentRegistry.DocumentStored(hash, user, timestamp, signature, "", "");
         _store(hash, user, signature);
+    }
+
+    function test_StoreDocumentWithIPFS() public {
+        bytes32 hash = keccak256("doc with IPFS");
+        bytes memory signature = hex"cafe";
+        string memory ipfsCID = "QmXyZ123abcDEF";
+        
+        _storeWithIPFS(hash, user, signature, ipfsCID);
+        
+        DocumentRegistry.Document memory doc = registry.getDocumentInfo(hash);
+        assertEq(doc.ipfsCID, ipfsCID);
     }
 
     // ========== CASOS EDGE ==========
@@ -135,7 +154,7 @@ contract DocumentRegistryTest is Test {
     function test_Edge_MaxUintTimestamp() public {
         bytes32 hash = keccak256("max timestamp");
         bytes memory signature = hex"ff";
-        registry.storeDocumentHash(hash, type(uint256).max, signature, user);
+        registry.storeDocumentHash(hash, type(uint256).max, signature, user, "", "");
         DocumentRegistry.Document memory doc = registry.getDocumentInfo(hash);
         assertEq(doc.timestamp, type(uint256).max);
     }
@@ -213,7 +232,7 @@ contract DocumentRegistryTest is Test {
 
     function test_Edge_MinimumTimestamp() public {
         bytes32 hash = keccak256("min timestamp");
-        registry.storeDocumentHash(hash, 0, hex"aa", user);
+        registry.storeDocumentHash(hash, 0, hex"aa", user, "", "");
         DocumentRegistry.Document memory doc = registry.getDocumentInfo(hash);
         assertEq(doc.timestamp, 0);
     }
@@ -228,5 +247,58 @@ contract DocumentRegistryTest is Test {
         
         _store(hash, user, ethSignature);
         assertTrue(registry.verifyDocument(hash, user, ethSignature));
+    }
+
+    function test_FileName_StoresCorrectly() public {
+        bytes32 hash = keccak256("file with name");
+        bytes memory signature = hex"abcd";
+        string memory fileName = "contract.pdf";
+        _storeWithIPFSAndFileName(hash, user, signature, "QmTest123", fileName);
+        
+        DocumentRegistry.Document memory doc = registry.getDocumentInfo(hash);
+        assertEq(doc.fileName, fileName);
+    }
+
+    function test_FileName_PreservesExtension() public {
+        bytes32 hash1 = keccak256("doc1");
+        bytes32 hash2 = keccak256("doc2");
+        bytes32 hash3 = keccak256("doc3");
+        
+        _storeWithIPFSAndFileName(hash1, user, hex"01", "CID1", "document.pdf");
+        _storeWithIPFSAndFileName(hash2, user, hex"02", "CID2", "image.png");
+        _storeWithIPFSAndFileName(hash3, user, hex"03", "CID3", "contract.docx");
+        
+        assertEq(registry.getDocumentInfo(hash1).fileName, "document.pdf");
+        assertEq(registry.getDocumentInfo(hash2).fileName, "image.png");
+        assertEq(registry.getDocumentInfo(hash3).fileName, "contract.docx");
+    }
+
+    function test_FileName_EmptyStringAllowed() public {
+        bytes32 hash = keccak256("no filename");
+        _store(hash, user, hex"0000");
+        
+        DocumentRegistry.Document memory doc = registry.getDocumentInfo(hash);
+        assertEq(doc.fileName, "");
+    }
+
+    function test_FileName_LongFilename() public {
+        bytes32 hash = keccak256("long name");
+        string memory longName = "very_long_file_name_with_multiple_parts_and_extensions_testing_limits.tar.gz.backup.old.pdf";
+        _storeWithIPFSAndFileName(hash, user, hex"ff", "QmLongCID", longName);
+        
+        DocumentRegistry.Document memory doc = registry.getDocumentInfo(hash);
+        assertEq(doc.fileName, longName);
+    }
+
+    function test_IPFS_CIDAndFileNameTogether() public {
+        bytes32 hash = keccak256("ipfs complete");
+        string memory cid = "QmYwAPJzv5CZsnA625s3Xf2nemtYgPpHdWEz79ojWnPbdG";
+        string memory fileName = "whitepaper.pdf";
+        
+        _storeWithIPFSAndFileName(hash, user, hex"1234", cid, fileName);
+        
+        DocumentRegistry.Document memory doc = registry.getDocumentInfo(hash);
+        assertEq(doc.ipfsCID, cid);
+        assertEq(doc.fileName, fileName);
     }
 }

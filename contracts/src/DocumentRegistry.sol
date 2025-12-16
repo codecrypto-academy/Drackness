@@ -31,6 +31,8 @@ contract DocumentRegistry {
      * @param timestamp - Momento Unix en que se firmó el documento
      * @param signer - Dirección Ethereum que firmó el documento
      * @param signature - Firma digital ECDSA del hash
+     * @param ipfsCID - Content Identifier de IPFS donde se almacena el archivo completo
+     * @param fileName - Nombre original del archivo (con extensión)
      * 
      * OPTIMIZACIÓN: No incluye campo 'exists' redundante
      * Usamos signer != address(0) para verificar existencia
@@ -40,6 +42,8 @@ contract DocumentRegistry {
         uint256 timestamp;     // 32 bytes - Unix timestamp
         address signer;        // 20 bytes - Dirección del firmante
         bytes signature;       // Variable - Firma ECDSA (típicamente 65 bytes)
+        string ipfsCID;        // Variable - IPFS Content ID (ej: QmXxx...)
+        string fileName;       // Variable - Nombre del archivo (ej: contrato.pdf)
     }
 
     // ====================================
@@ -69,12 +73,16 @@ contract DocumentRegistry {
      * @param signer Dirección que firmó (indexado para filtrar por firmante)
      * @param timestamp Momento de la firma
      * @param signature Firma digital completa
+     * @param ipfsCID Content ID de IPFS del archivo completo
+     * @param fileName Nombre original del archivo
      */
     event DocumentStored(
         bytes32 indexed hash, 
         address indexed signer, 
         uint256 timestamp, 
-        bytes signature
+        bytes signature,
+        string ipfsCID,
+        string fileName
     );
     
     /**
@@ -138,6 +146,8 @@ contract DocumentRegistry {
      * @param _timestamp Unix timestamp de cuándo se generó la firma
      * @param _signature Firma digital ECDSA del hash
      * @param _signer Dirección Ethereum que generó la firma
+     * @param _ipfsCID Content Identifier de IPFS donde está el archivo completo
+     * @param _fileName Nombre original del archivo con extensión
      * 
      * Validaciones:
      * - El hash no debe ser 0x0
@@ -150,7 +160,9 @@ contract DocumentRegistry {
         bytes32 _hash,
         uint256 _timestamp,
         bytes memory _signature,
-        address _signer
+        address _signer,
+        string memory _ipfsCID,
+        string memory _fileName
     ) external documentNotExists(_hash) {
         // Validar que el hash no sea cero
         if (_hash == bytes32(0)) revert InvalidHash();
@@ -163,14 +175,16 @@ contract DocumentRegistry {
             hash: _hash,
             timestamp: _timestamp,
             signer: _signer,
-            signature: _signature
+            signature: _signature,
+            ipfsCID: _ipfsCID,
+            fileName: _fileName
         });
 
         // Agregar hash al array para permitir iteración
         documentHashes.push(_hash);
 
         // Emitir evento para indexación off-chain
-        emit DocumentStored(_hash, _signer, _timestamp, _signature);
+        emit DocumentStored(_hash, _signer, _timestamp, _signature, _ipfsCID, _fileName);
     }
 
     /**

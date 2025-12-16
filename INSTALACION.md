@@ -44,6 +44,30 @@ foundryup
 # 2. Ejecutar los comandos anteriores dentro de WSL
 ```
 
+### IPFS Kubo (para almacenamiento descentralizado)
+```bash
+ipfs --version
+```
+✅ **Debe mostrar**: ipfs version 0.24.0 o superior
+
+❌ **Si no está instalado**:
+```bash
+# Linux/macOS:
+wget https://dist.ipfs.tech/kubo/v0.24.0/kubo_v0.24.0_linux-amd64.tar.gz
+tar -xvzf kubo_v0.24.0_linux-amd64.tar.gz
+cd kubo
+sudo bash install.sh
+ipfs --version
+
+# Inicializar IPFS (solo primera vez):
+ipfs init
+
+# Iniciar daemon (necesario antes de usar la app):
+bash scripts/start-ipfs.sh
+```
+
+**Nota**: La aplicación funciona parcialmente sin IPFS, pero necesitas el daemon corriendo para almacenar y recuperar archivos completos.
+
 ### Git
 ```bash
 git --version
@@ -407,6 +431,51 @@ npm run dev -- -p 3001
 
 ---
 
+### IPFS no conecta
+
+**Problema**: Indicador muestra "IPFS: ❌ Desconectado"
+
+**Solución**:
+```bash
+# Verifica que el daemon esté corriendo
+ipfs id
+
+# Si no está corriendo, inícialo
+bash scripts/start-ipfs.sh
+
+# Verifica la API
+curl http://127.0.0.1:5001/api/v0/version
+
+# Verifica el gateway
+curl http://127.0.0.1:8080/ipfs/bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi
+```
+
+---
+
+### Toast notifications no aparecen
+
+**Problema**: No veo notificaciones emergentes
+
+**Solución**:
+- Verifica instalación: `cd frontend && npm list react-hot-toast`
+- Limpia caché: `rm -rf .next`
+- Reinicia servidor: `npm run dev`
+- Revisa consola del navegador (F12) para errores
+
+---
+
+### Responsive no funciona en móvil
+
+**Problema**: La interfaz se ve mal en dispositivos móviles
+
+**Solución**:
+- Limpia caché del navegador
+- Usa Chrome DevTools en modo responsive (F12 → Toggle device toolbar)
+- Verifica viewport meta tag está presente
+- Prueba diferentes breakpoints: 320px (móvil pequeño), 375px (iPhone), 768px (tablet)
+
+---
+
 ## 📞 ¿Necesitas Ayuda?
 
 Si encuentras problemas:
@@ -426,13 +495,17 @@ Una vez que todo funcione:
 2. 🧪 Ejecuta los tests del smart contract: `forge test -vv`
 3. 📝 Revisa los comentarios en el código
 4. 🔧 Experimenta con las nuevas features:
+   - **IPFS**: Almacena y recupera archivos completos
+   - **Toast Notifications**: Observa las notificaciones no intrusivas
    - **Drag & Drop**: Arrastra archivos directamente
    - **Filtros**: Busca documentos por firmante o fecha
-   - **Exportar CSV**: Descarga el historial completo
+   - **Exportar CSV**: Descarga el historial completo (incluye CID y fileName)
    - **Temas**: Cambia entre modo claro y oscuro
    - **Animaciones**: Observa las transiciones visuales
+   - **Responsive**: Prueba en móvil con Chrome DevTools
+   - **Validación de firmante**: Intenta firmar con otra wallet
 5. 🚀 Intenta agregar nuevas funcionalidades
 
 ---
 
-**¡Felicitaciones! 🎉 Tienes una dApp completamente funcional con features modernas.**
+**¡Felicitaciones! 🎉 Tienes una dApp completamente funcional con IPFS, toast notifications y diseño responsive.**

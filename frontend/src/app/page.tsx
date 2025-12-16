@@ -1,10 +1,7 @@
 'use client';
 
-import { useState, ChangeEvent } from 'react';
-import { ethers } from 'ethers';
-import { useWallet } from '@/contexts/MetaMaskContext';
+import { useState } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
-import { useContract } from '@/hooks/useContract';
 import FileUploader from '@/components/FileUploader';
 import DocumentSigner from '@/components/DocumentSigner';
 import DocumentVerifier from '@/components/DocumentVerifier';
@@ -12,11 +9,11 @@ import DocumentHistory from '@/components/DocumentHistory';
 import WalletSelector from '@/components/WalletSelector';
 
 export default function Home() {
-  const { account } = useWallet();
   const { theme, toggleTheme } = useTheme();
   const [activeTab, setActiveTab] = useState<'upload' | 'verify' | 'history'>('upload');
   const [hash, setHash] = useState<string>('');
   const [filename, setFilename] = useState<string>('');
+  const [ipfsCID, setIpfsCID] = useState<string>('');
   const [expandedItems, setExpandedItems] = useState<Set<number>>(new Set());
 
   const scrollToTopAndCollapse = () => {
@@ -31,19 +28,24 @@ export default function Home() {
     setFilename(name || '');
   };
 
+  const handleIPFSUpload = (cid: string, name: string) => {
+    setIpfsCID(cid);
+    console.log(`✅ Archivo subido a IPFS: ${cid} (${name})`);
+  };
+
   return (
     <main className="min-h-screen text-zinc-100">
       {/* Header */}
       <div className="border-b border-white/10 dark:bg-zinc-900/60 light:bg-white/80 backdrop-blur-md sticky top-0 z-50 transition-colors duration-300">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
-          <div>
-            <h1 className="text-3xl font-bold heading-gradient">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 py-3 sm:py-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+          <div className="w-full sm:w-auto">
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-bold heading-gradient">
               📄 Document Registry
             </h1>
             <p className="text-xs text-zinc-400 dark:text-zinc-400 light:text-zinc-600 mt-1">Autenticación de Documentos en Blockchain</p>
           </div>
           
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto justify-between sm:justify-end">
             {/* WalletSelector */}
             <WalletSelector />
             
@@ -75,8 +77,8 @@ export default function Home() {
       </section>
 
       {/* Tabs */}
-      <div className="max-w-6xl mx-auto px-6">
-        <div className="flex gap-2 border-b border-white/10">
+      <div className="max-w-6xl mx-auto px-3 sm:px-6">
+        <div className="flex gap-2 border-b border-white/10 overflow-x-auto scrollbar-hide">
           {[
             { id: 'upload', label: '📤 Upload & Sign' },
             { id: 'verify', label: '✓ Verify' },
@@ -84,8 +86,8 @@ export default function Home() {
           ].map((tab) => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
-              className={`px-6 py-3 font-medium transition-all border-b-2 ${
+              onClick={() => setActiveTab(tab.id as 'upload' | 'verify' | 'history')}
+              className={`px-4 sm:px-6 py-2 sm:py-3 text-sm font-medium transition-all border-b-2 whitespace-nowrap ${
                 activeTab === tab.id
                   ? 'border-violet-500 text-violet-400'
                   : 'border-transparent text-zinc-500 hover:text-zinc-300'
@@ -97,36 +99,47 @@ export default function Home() {
         </div>
 
         {/* Content */}
-        <div className="mt-8 pb-24">
+        <div className="mt-6 sm:mt-8 pb-20 sm:pb-24">
           {activeTab === 'upload' && (
-            <div className="max-w-2xl mx-auto space-y-6 page-transition-enter">
-              <div className="card p-6">
-                <h2 className="text-xl font-semibold mb-4 heading-gradient">Upload & Sign Document</h2>
-                <FileUploader onHash={(h) => handleHash(h)} />
+            <div className="max-w-2xl mx-auto space-y-4 sm:space-y-6 page-transition-enter">
+              <div className="card p-4 sm:p-6">
+                <h2 className="text-lg sm:text-xl font-semibold mb-4 heading-gradient">Upload & Sign Document</h2>
+                <FileUploader 
+                  onHash={handleHash} 
+                  onIPFSUpload={handleIPFSUpload}
+                />
                 {hash && (
-                  <div className="mt-4 p-3 bg-zinc-800/50 rounded-lg">
-                    <p className="text-xs text-zinc-400 mb-1">Document Hash:</p>
-                    <p className="text-sm font-mono break-all text-violet-400">{hash}</p>
+                  <div className="mt-4 p-3 bg-zinc-800/50 rounded-lg space-y-2">
+                    <div>
+                      <p className="text-xs text-zinc-400 mb-1">Document Hash:</p>
+                      <p className="text-sm font-mono break-all text-violet-400">{hash}</p>
+                    </div>
+                    {ipfsCID && (
+                      <div>
+                        <p className="text-xs text-zinc-400 mb-1">IPFS CID:</p>
+                        <p className="text-sm font-mono break-all text-cyan-400">{ipfsCID}</p>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
-              {hash && <DocumentSigner hash={hash} filename={filename} />}
+              {hash && <DocumentSigner hash={hash} filename={filename} ipfsCID={ipfsCID} />}
             </div>
           )}
 
           {activeTab === 'verify' && (
             <div className="max-w-2xl mx-auto page-transition-enter">
-              <div className="card p-6">
-                <h2 className="text-xl font-semibold mb-4 heading-gradient">Verify Document</h2>
+              <div className="card p-4 sm:p-6">
+                <h2 className="text-lg sm:text-xl font-semibold mb-4 heading-gradient">Verify Document</h2>
                 <DocumentVerifier />
               </div>
             </div>
           )}
 
           {activeTab === 'history' && (
-            <div className="max-w-4xl mx-auto page-transition-enter">
-              <div className="card p-6">
-                <h2 className="text-xl font-semibold mb-4 heading-gradient">Document History</h2>
+            <div className="page-transition-enter">
+              <div className="card p-4 sm:p-6">
+                <h2 className="text-lg sm:text-xl font-semibold mb-4 heading-gradient">Document History</h2>
                 <DocumentHistory expandedItems={expandedItems} setExpandedItems={setExpandedItems} />
               </div>
             </div>

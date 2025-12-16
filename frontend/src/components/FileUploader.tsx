@@ -1,22 +1,68 @@
+'use client';
+
 import React from 'react';
 import { ethers } from 'ethers';
+import toast from 'react-hot-toast';
+import { uploadToIPFS, checkIPFSConnection } from '@/utils/ipfs';
 
-export default function FileUploader({ onHash }: { onHash: (hash: string, filename?: string) => void }) {
+export default function FileUploader({ 
+  onHash, 
+  onIPFSUpload 
+}: { 
+  onHash: (hash: string, filename?: string) => void;
+  onIPFSUpload?: (cid: string, filename: string) => void;
+}) {
   const [fileName, setFileName] = React.useState<string>('');
   const [uploading, setUploading] = React.useState(false);
   const [isDragging, setIsDragging] = React.useState(false);
+  const [ipfsAvailable, setIpfsAvailable] = React.useState<boolean | null>(null);
+
+  // Verificar conexión IPFS al montar
+  React.useEffect(() => {
+    checkIPFSConnection().then(setIpfsAvailable);
+  }, []);
 
   const processFile = async (file: File) => {
     setUploading(true);
     setFileName(file.name);
     
-    // Simular delay para mostrar animación
-    await new Promise(resolve => setTimeout(resolve, 500));
-    
-    const buf = new Uint8Array(await file.arrayBuffer());
-    const hash = ethers.keccak256(buf);
-    onHash(hash, file.name);
-    setUploading(false);
+    try {
+      // 1. Calcular hash del archivo
+      const buf = new Uint8Array(await file.arrayBuffer());
+      const hash = ethers.keccak256(buf);
+      
+      // 2. Subir a IPFS si está disponible
+      let ipfsCID = '';
+      if (ipfsAvailable && onIPFSUpload) {
+        toast.loading('Subiendo a IPFS...', { id: 'ipfs-upload' });
+        try {
+          ipfsCID = await uploadToIPFS(file);
+          onIPFSUpload(ipfsCID, file.name);
+          toast.success('Archivo subido a IPFS', { 
+            id: 'ipfs-upload',
+            icon: '📦',
+            duration: 3000 
+          });
+        } catch (ipfsError) {
+          toast.error('Error al subir a IPFS', { 
+            id: 'ipfs-upload',
+            duration: 4000 
+          });
+          console.warn('⚠️ No se pudo subir a IPFS, continuando sin IPFS:', ipfsError);
+        }
+      }
+      
+      // 3. Notificar hash calculado
+      onHash(hash, file.name);
+      
+    } catch (error) {
+      console.error('Error procesando archivo:', error);
+      toast.error('Error al procesar el archivo', {
+        duration: 4000,
+      });
+    } finally {
+      setUploading(false);
+    }
   };
 
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -56,6 +102,20 @@ export default function FileUploader({ onHash }: { onHash: (hash: string, filena
 
   return (
     <div className="space-y-4">
+      {/* Indicador de estado IPFS */}
+      {ipfsAvailable !== null && (
+        <div className={`flex items-center gap-2 text-xs px-3 py-1.5 rounded-full w-fit ${
+          ipfsAvailable 
+            ? 'bg-green-500/10 text-green-400' 
+            : 'bg-yellow-500/10 text-yellow-400'
+        }`}>
+          <div className={`w-2 h-2 rounded-full ${
+            ipfsAvailable ? 'bg-green-400' : 'bg-yellow-400'
+          }`} />
+          {ipfsAvailable ? 'IPFS Conectado' : 'IPFS No Disponible (solo hash)'}
+        </div>
+      )}
+
       {/* Zona de drag & drop */}
       <div
         onDragEnter={handleDragEnter}
